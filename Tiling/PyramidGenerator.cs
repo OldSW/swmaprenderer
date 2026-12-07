@@ -106,6 +106,9 @@ public readonly record struct PyramidResult(
 /// </summary>
 public sealed class PyramidGenerator
 {
+    /// <summary>The scratch folder a north-up run makes inside its cache folder, or the output.</summary>
+    private const string SpillFolder = ".spill";
+
     private readonly MapScene _scene;
     private readonly SliceGrid _grid;
     private readonly RenderOptions _options;
@@ -257,7 +260,8 @@ public sealed class PyramidGenerator
             progress.SetPhase($"levels {plan.MaxZoom}-{plan.MinZoom}");
         }
 
-        var cascade = new Cascade(plan, progress, _outputDirectory, _grid.SliceSize);
+        using var spill = OpenSpill();
+        var cascade = new Cascade(plan, progress, _outputDirectory, _grid.SliceSize, spill);
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = threads };
 
         Parallel.ForEach(slices, parallelOptions, slice =>
@@ -294,7 +298,7 @@ public sealed class PyramidGenerator
                     }
                     else
                     {
-                        result = Child.InMemory(Save(renderer.Output, path));
+                        result = Keep(cascade, Save(renderer.Output, path));
                         Interlocked.Increment(ref rendered);
                     }
                 }
@@ -396,12 +400,16 @@ public sealed class PyramidGenerator
             progress.SetPhase($"levels {northZoom}-{plan.MinZoom}");
         }
 
-        var northCascade = new Cascade(plan, progress, _outputDirectory, size);
-        var isoCascade = new Cascade(isoPlan, progress, _isoDirectory!, iso.SliceSize);
+        // The isometric slices and the averaged children wait in the spill rather than in memory.
+        using var spill = OpenSpill();
+
+        var northCascade = new Cascade(plan, progress, _outputDirectory, size, spill);
+        var isoCascade = new Cascade(isoPlan, progress, _isoDirectory!, iso.SliceSize, spill);
 
         var isoRenderers = new ConcurrentBag<SceneRenderer>();
         var northSamplers = new ConcurrentBag<NorthUpSampler>();
-        var cache = new ConcurrentDictionary<(int X, int Y), byte[]?>();
+        // Spill id of each isometric slice still needed by a row; 0 where nothing was drawn.
+        var cache = new ConcurrentDictionary<(int X, int Y), long>();
         var reported = new HashSet<(int X, int Y)>();
         var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = threads };
 
@@ -413,9 +421,14 @@ public sealed class PyramidGenerator
         void RenderIso(int ix, int iy)
         {
             var pixels = RenderIsoSlice(iso, isoZoom, ix, iy, isoRenderers);
-            cache[(ix, iy)] = pixels;
+            bool native = isoNative.Contains((ix, iy));
 
-            if (!isoNative.Contains((ix, iy)))
+            // Two consumers when the slice also belongs to the isometric pyramid: the row cache, which
+            // gives it up after the last row that needs it, and the cascade, which takes it.
+            long id = pixels == null ? 0 : spill.Put(pixels, native ? 2 : 1);
+            cache[(ix, iy)] = id;
+
+            if (!native)
                 return;
 
             var child = Child.Absent;
@@ -432,7 +445,7 @@ public sealed class PyramidGenerator
                         _options.Quality, Backdrop);
                     Interlocked.Increment(ref isoWritten);
                 }
-                child = Child.InMemory(pixels);
+                child = Child.Spilled(id);
             }
 
             progress?.Tick();
@@ -478,7 +491,7 @@ public sealed class PyramidGenerator
                     try
                     {
                         bool any = worker.Render(northZoom, slice.X, slice.Y, pixels,
-                            (ix, iy) => cache.TryGetValue((ix, iy), out var v) ? v : null);
+                            (ix, iy) => cache.TryGetValue((ix, iy), out long v) && v != 0 ? spill.Get(v) : null);
 
                         if (!any)
                         {
@@ -487,7 +500,7 @@ public sealed class PyramidGenerator
                         else
                         {
                             ImageOutput.SaveAtomically(pixels, size, size, path, _format, _options.Quality, Backdrop);
-                            result = Child.InMemory(pixels);
+                            result = Keep(northCascade, pixels);
                             Interlocked.Increment(ref rendered);
                         }
                     }
@@ -503,8 +516,9 @@ public sealed class PyramidGenerator
 
             // Drop the isometric slices no later row needs.
             foreach (var key in cache.Keys)
-                if (lastRow.TryGetValue(key, out int last) && last <= r)
-                    cache.TryRemove(key, out _);
+                if (lastRow.TryGetValue(key, out int last) && last <= r
+                    && cache.TryRemove(key, out long id) && id != 0)
+                    spill.Release(id);
         }
 
         // Isometric slices the north-up rows never needed still belong to the isometric pyramid.
@@ -581,7 +595,7 @@ public sealed class PyramidGenerator
     }
 
     /// <summary>Where a slice's pixels are, as its parent will need them.</summary>
-    private readonly record struct Child(byte[]? Pixels, bool IsOnDisk)
+    private readonly record struct Child(byte[]? Pixels, bool IsOnDisk, long SpillId = 0)
     {
         /// <summary>Not drawn and not written: nothing to average.</summary>
         public static readonly Child Absent = new(null, false);
@@ -591,6 +605,9 @@ public sealed class PyramidGenerator
 
         /// <summary>Just written; these are the pixels that were encoded, so nothing is decoded again.</summary>
         public static Child InMemory(byte[] pixels) => new(pixels, false);
+
+        /// <summary>Just written, and held in a <see cref="PixelSpill"/> rather than in memory.</summary>
+        public static Child Spilled(long id) => new(null, false, id);
     }
 
     /// <summary>A parent waiting for its four children, one per quadrant.</summary>
@@ -619,12 +636,16 @@ public sealed class PyramidGenerator
         public readonly string Directory;
         public readonly int Size;
 
-        public Cascade(PyramidPlan plan, ProgressBar? progress, string directory, int size)
+        /// <summary>Where finished children wait for their siblings, or null to keep them in memory.</summary>
+        public readonly PixelSpill? Spill;
+
+        public Cascade(PyramidPlan plan, ProgressBar? progress, string directory, int size, PixelSpill? spill = null)
         {
             Progress = progress;
             MinZoom = plan.MinZoom;
             Directory = directory;
             Size = size;
+            Spill = spill;
             Nodes = new ConcurrentDictionary<(int, int), Node>[plan.MaxZoom + 1];
             Written = new int[plan.MaxZoom + 1];
             Existing = new int[plan.MaxZoom + 1];
@@ -707,6 +728,8 @@ public sealed class PyramidGenerator
         {
             var slot = node.Slots[i];
             var data = slot.Pixels;
+            if (data == null && slot.SpillId != 0)
+                data = c.Spill!.Take(slot.SpillId);
 
             if (data == null && slot.IsOnDisk)
             {
@@ -732,8 +755,30 @@ public sealed class PyramidGenerator
 
         ImageOutput.SaveAtomically(pixels, size, size, path, _format, _options.Quality, Backdrop);
         Interlocked.Increment(ref c.Written[zoom]);
-        return Child.InMemory(pixels);
+        return Keep(c, pixels);
     }
+
+    /// <summary>
+    /// The scratch store for one run, under the cache folder when one is given and in the output
+    /// otherwise. A folder a run that died left behind is cleared first, so its files are not
+    /// mistaken for this run's.
+    /// </summary>
+    private PixelSpill OpenSpill()
+    {
+        string root = _options.Cache is { } cacheFolder ? Path.GetFullPath(cacheFolder) : _outputDirectory;
+        string directory = Path.Combine(root, SpillFolder);
+        if (Directory.Exists(directory))
+            Directory.Delete(directory, recursive: true);
+
+        return new PixelSpill(directory);
+    }
+
+    /// <summary>
+    /// Holds a just-written slice for its parent: in the spill when the cascade has one, otherwise
+    /// in memory. <paramref name="refs"/> is how many consumers will take it.
+    /// </summary>
+    private static Child Keep(Cascade c, byte[] pixels, int refs = 1) =>
+        c.Spill is { } spill ? Child.Spilled(spill.Put(pixels, refs)) : Child.InMemory(pixels);
 
     /// <summary>
     /// A child slice as straight RGBA bytes. Null, with a zero size, if the file cannot be decoded.

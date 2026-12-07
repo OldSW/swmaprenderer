@@ -1,23 +1,23 @@
-# Graph Report - swmaprenderer  (2026-11-25)
+# Graph Report - swmaprenderer  (2026-12-07)
 
 ## Corpus Check
-- 72 files · ~5,982,572 words
+- 73 files · ~5,983,690 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .gz 1, .comp 1)
 
 ## Summary
-- 1117 nodes · 2071 edges · 62 communities (50 shown, 12 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 163 edges (avg confidence: 0.84)
+- 1129 nodes · 2086 edges · 63 communities (50 shown, 13 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 164 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e8e1222d`
+- Built from commit: `113edef1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - SliceGrid
-- ProgressBar
+- PyramidGenerator.Generate
 - Vector4
 - Vulkan Wrapper Types
 - RenderOptions Config
@@ -30,29 +30,31 @@
 - Leaflet viewer (index.html)
 - Tile Flags and Tiledata
 - Docker Workflow
-- Animation Lookup
+- ArtFile
 - Export Command Example
-- Body Tables
+- BodyTables
 - TileData File
 - Multi File
-- IsoProjection
-- Sprite
+- GpuRasterizerBase
+- AnimationFile
 - Statics and Item Overlay
 - SwMapRenderer.Assets
 - MapFile
 - UoFiles Container
+- HuesFile
 - LeafletViewer.Write
 - ImageFormat
 - PyramidGenerator
-- ProgressBar
+- Sprite
 - MapDimensions
 - NuGet Dependencies
 - PHP Tile Server
 - Static Tile Data
+- IDisposable
 - NorthUpSampler
-- AnimationType
 - PyramidPlan
 - RenderOptions.Validate
+- IRasterizer
 - Overlay Records
 - Level 5 Comparison A
 - Level 5 Comparison B
@@ -63,20 +65,18 @@
 - Diamond Artifacts Screenshot
 - Discord Preview
 - Town Screenshot
+- Rasterizer
 - Zoom 9 Screenshot
 - SwMapRenderer
 - Stone Tile Sprite A
 - Stone Tile Sprite B
 - Rhombus Parity
 - Unsupported Formats
-- RenderOptions.cs
-- MapScene
-- LandObject
-- StaticObject
-- TileRhombus
+- RenderServer
+- IsoProjection
 
 ## God Nodes (most connected - your core abstractions)
-1. `RenderOptions` - 68 edges
+1. `RenderOptions` - 70 edges
 2. `TileFlag` - 36 edges
 3. `VulkanDevice` - 36 edges
 4. `Layer` - 34 edges
@@ -88,16 +88,16 @@
 10. `SwMapRenderer.Assets` - 25 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `MapScene` --references--> `RenderOptions`  [EXTRACTED]
+  Map/MapScene.cs → RenderOptions.cs
+- `SceneRenderer` --references--> `RenderOptions`  [EXTRACTED]
+  Rendering/SceneRenderer.cs → RenderOptions.cs
+- `PyramidGenerator` --references--> `RenderOptions`  [EXTRACTED]
+  Tiling/PyramidGenerator.cs → RenderOptions.cs
 - `Builder` --references--> `AnimationFile`  [EXTRACTED]
   Map/MobileOverlay.cs → Assets/AnimationFile.cs
-- `Builder` --references--> `BodyTables`  [EXTRACTED]
-  Map/MobileOverlay.cs → Assets/BodyTables.cs
 - `Builder` --references--> `TileDataFile`  [EXTRACTED]
   Map/MobileOverlay.cs → Assets/TileDataFile.cs
-- `UoFiles` --references--> `MobileOverlay`  [EXTRACTED]
-  Assets/UoFiles.cs → Map/MobileOverlay.cs
-- `StaticsFile` --references--> `TileDataFile`  [EXTRACTED]
-  Map/StaticsFile.cs → Assets/TileDataFile.cs
 
 ## Import Cycles
 - None detected.
@@ -111,19 +111,19 @@
 - **Before/after/diff render comparison** — tmp_cmp_level5_head_vs_new_5_10_11_head_panel, tmp_cmp_level5_head_vs_new_5_10_11_new_panel, tmp_cmp_level5_head_vs_new_5_10_11_diff_panel [EXTRACTED 1.00]
 - **Before, after and diff panels of one comparison** — tmp_cmp_level5_head_vs_new_5_12_7_head_render, tmp_cmp_level5_head_vs_new_5_12_7_new_render, tmp_cmp_level5_head_vs_new_5_12_7_diff_panel [EXTRACTED 1.00]
 
-## Communities (62 total, 12 thin omitted)
+## Communities (63 total, 13 thin omitted)
 
 ### Community 0 - "SliceGrid"
 Cohesion: 0.11
 Nodes (15): SliceGrid, CanvasHeight, CanvasWidth, Map, MaxZoom, NativeZoom, NorthUp, NorthUpReach (+7 more)
 
-### Community 1 - "ProgressBar"
-Cohesion: 0.25
-Nodes (4): RenderStats, ProgressBar, Done, Total
+### Community 1 - "PyramidGenerator.Generate"
+Cohesion: 0.17
+Nodes (6): RenderStats, ProgressBar, Done, Total, Cascade, PyramidResult
 
 ### Community 2 - "Vector4"
-Cohesion: 0.06
-Nodes (32): HuesFile, HueCount, Frame, BinList, BinStart, Clear, Height, HueCount (+24 more)
+Cohesion: 0.31
+Nodes (4): MapEffect, CurrentTechnique, Hues, PixelInput
 
 ### Community 3 - "Vulkan Wrapper Types"
 Cohesion: 0.07
@@ -131,35 +131,35 @@ Nodes (15): VulkanDevice, Api, DescriptorSetLayout, Device, Instance, Name, Phys
 
 ### Community 4 - "RenderOptions Config"
 Cohesion: 0.04
-Nodes (52): RenderOptions, Background, BackgroundColor, BaseUrl, CachedBlocks, DataPath, DefaultBackground, DryRun (+44 more)
+Nodes (54): RenderOptions, Background, BackgroundColor, BaseUrl, CachedBlocks, DataPath, DefaultBackground, DryRun (+46 more)
 
 ### Community 5 - "Paperdoll Layers"
-Cohesion: 0.09
-Nodes (27): Layer, Arms, Backpack, Beard, Bracelet, Cloak, Earrings, Face (+19 more)
+Cohesion: 0.06
+Nodes (38): Layer, Arms, Backpack, Beard, Bracelet, Cloak, Earrings, Face (+30 more)
 
 ### Community 6 - "ExportItemsMobilesCommand.cs"
 Cohesion: 0.06
-Nodes (25): Architecture layers (Assets, Map, Rendering, Tiling), Configuration flow and CommandLine.Normalize, Draw order: terrain, statics, mobiles (depth-coupled), GPU rasterizer (GpuRasterizerBase, IRasterizer), MapScene (replaces CEDGame.MapManager singleton), CLAUDE.md project guidance, Shard data merged into StaticsFile, SliceGrid whole-pixel origin (+17 more)
+Nodes (27): Architecture layers (Assets, Map, Rendering, Tiling), Configuration flow and CommandLine.Normalize, Draw order: terrain, statics, mobiles (depth-coupled), GPU rasterizer (GpuRasterizerBase, IRasterizer), MapScene (replaces CEDGame.MapManager singleton), CLAUDE.md project guidance, Shard data merged into StaticsFile, SliceGrid whole-pixel origin (+19 more)
 
 ### Community 7 - "Build Workflow"
 Cohesion: 0.05
 Nodes (40): name, runs-on, steps, strategy, env, DOTNET_CLI_TELEMETRY_OPTOUT, DOTNET_NOLOGO, DOTNET_SKIP_FIRST_TIME_EXPERIENCE (+32 more)
 
 ### Community 8 - "JSON Node Handling"
-Cohesion: 0.08
-Nodes (14): SwMapRenderer.Tiling, Poi, PointsOfInterest, Items, Stats, Types, PoiStats, PoiType (+6 more)
+Cohesion: 0.10
+Nodes (13): Poi, PointsOfInterest, Items, Stats, Types, PoiStats, PoiType, PoiSource (+5 more)
 
 ### Community 9 - "OpenCL Interop"
 Cohesion: 0.12
 Nodes (7): OpenCl, OpenClDevice, Context, Device, Name, Program, OpenClRasterizer
 
 ### Community 10 - "Point and Rect Records"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (29): PointRecord, X, Y, Z, PoiRecord, Category, Coords, Desc (+21 more)
 
 ### Community 11 - "Leaflet viewer (index.html)"
 Cohesion: 0.08
-Nodes (36): Premultiplied alpha colour conventions, boundaryOf (merge rectangles into rings), canvasAt / tileAt projection helpers, __CONFIG__ / __POIS__ / __OG__ placeholders, Custom Leaflet CRS (canvas pixels), Add-markers draft panel and submitDrafts, drawOutlines / drawShapes, drawPois / markerFor (+28 more)
+Nodes (34): Premultiplied alpha colour conventions, boundaryOf (merge rectangles into rings), __CONFIG__ / __POIS__ / __OG__ placeholders, Custom Leaflet CRS (canvas pixels), Add-markers draft panel and submitDrafts, drawOutlines / drawShapes, drawPois / markerFor, Icon scaling with zoom (iconScale) (+26 more)
 
 ### Community 12 - "Tile Flags and Tiledata"
 Cohesion: 0.06
@@ -169,45 +169,49 @@ Nodes (34): TileFlag, Animation, Armor, ArticleA, ArticleAn, Background, Bridge,
 Cohesion: 0.06
 Nodes (32): env, REGISTRY, REPOSITORY, runs-on, steps, jobs, image, name (+24 more)
 
-### Community 14 - "Animation Lookup"
-Cohesion: 0.17
-Nodes (14): Builder, EquipmentRecord, MobileOverlay, MaxSpriteHeight, MaxSpriteWidth, Stats, MobileOverlayStats, MobilePlacement (+6 more)
+### Community 14 - "ArtFile"
+Cohesion: 0.16
+Nodes (12): ArtFile, MaxStaticHeight, MaxStaticWidth, IndexedMulFile, Count, MulIndexEntry, DataLength, IsValid (+4 more)
 
-### Community 16 - "Body Tables"
-Cohesion: 0.19
-Nodes (3): BodyDefEntry, BodyTables, DataFolder
+### Community 16 - "BodyTables"
+Cohesion: 0.07
+Nodes (25): AnimationLookup, Found, AnimationType, Animal, Equipment, Human, Monster, SeaMonster (+17 more)
 
 ### Community 17 - "TileData File"
 Cohesion: 0.15
 Nodes (11): LandTileData, IsImpassable, IsWet, TileDataFile, Format, LandData, StaticData, TileDataFormat (+3 more)
 
 ### Community 18 - "Multi File"
-Cohesion: 0.16
-Nodes (7): DesignRecord, DesignTileRecord, ItemOverlay, Stats, ItemOverlayStats, Placement, PositionRecord
+Cohesion: 0.17
+Nodes (9): MultiComponent, MultiFile, DesignRecord, DesignTileRecord, ItemOverlay, Stats, ItemOverlayStats, Placement (+1 more)
 
-### Community 19 - "IsoProjection"
-Cohesion: 0.16
-Nodes (4): IsoProjection, OriginX, OriginY, Zoom
+### Community 19 - "GpuRasterizerBase"
+Cohesion: 0.23
+Nodes (7): GpuRasterizerBase, Height, TilesX, TilesY, Width, Tri, ScreenVertex
 
-### Community 20 - "Sprite"
-Cohesion: 0.05
-Nodes (29): AnimationFile, BaseEntryCount, AnimationFrame, CenterX, CenterY, IsEmpty, Sprite, AnimationFrameSize (+21 more)
+### Community 20 - "AnimationFile"
+Cohesion: 0.16
+Nodes (11): AnimationFile, BaseEntryCount, AnimationFrame, CenterX, CenterY, IsEmpty, Sprite, AnimationFrameSize (+3 more)
 
 ### Community 21 - "Statics and Item Overlay"
-Cohesion: 0.35
+Cohesion: 0.27
 Nodes (4): StaticsFile, StaticTile, CellIndex, PriorityZ
 
 ### Community 23 - "SwMapRenderer.Assets"
-Cohesion: 0.09
-Nodes (13): SwMapRenderer.Map, SwMapRenderer.Rendering.Gpu, SwMapRenderer.Assets, SwMapRenderer.Rendering, HueMode, Hued, Light, None (+5 more)
+Cohesion: 0.06
+Nodes (14): SwMapRenderer.Map, SwMapRenderer.Rendering.Gpu, SwMapRenderer.Assets, SwMapRenderer.Tiling, SwMapRenderer.Rendering, HueMode, Hued, Light (+6 more)
 
 ### Community 24 - "MapFile"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (4): MapFile, Dimensions, Height, Width
 
 ### Community 25 - "UoFiles Container"
-Cohesion: 0.15
+Cohesion: 0.17
 Nodes (12): UoFiles, Animations, Art, Dimensions, Hues, Items, Map, Mobiles (+4 more)
+
+### Community 26 - "HuesFile"
+Cohesion: 0.24
+Nodes (3): Color16, HuesFile, HueCount
 
 ### Community 28 - "ImageFormat"
 Cohesion: 0.23
@@ -218,12 +222,12 @@ Cohesion: 0.15
 Nodes (4): Child, Node, PyramidGenerator, Backdrop
 
 ### Community 32 - "MapDimensions"
-Cohesion: 0.21
-Nodes (6): MultiComponent, MultiFile, MapDimensions, BlockCount, BlockHeight, BlockWidth
+Cohesion: 0.33
+Nodes (4): MapDimensions, BlockCount, BlockHeight, BlockWidth
 
 ### Community 33 - "NuGet Dependencies"
 Cohesion: 0.20
-Nodes (10): net10.0, Microsoft.Extensions.Configuration.Binder (9.0.0), Microsoft.Extensions.Configuration.CommandLine (9.0.0), Microsoft.Extensions.Configuration.EnvironmentVariables (9.0.0), Microsoft.Extensions.Configuration.Json (9.0.0), Silk.NET.Vulkan (2.23.0), SkiaSharp (4.153.1), SkiaSharp.NativeAssets.Linux.NoDependencies (4.153.1) (+2 more)
+Nodes (9): net10.0, Microsoft.Extensions.Configuration.Binder (9.0.0), Microsoft.Extensions.Configuration.CommandLine (9.0.0), Microsoft.Extensions.Configuration.EnvironmentVariables (9.0.0), Microsoft.Extensions.Configuration.Json (9.0.0), Silk.NET.Vulkan (2.23.0), SkiaSharp (4.153.1), SkiaSharp.NativeAssets.Linux.NoDependencies (4.153.1) (+1 more)
 
 ### Community 34 - "PHP Tile Server"
 Cohesion: 0.27
@@ -233,17 +237,21 @@ Nodes (5): baseUrl(), crop(), prune(), serveImage(), servePage()
 Cohesion: 0.25
 Nodes (8): StaticTileData, IsAnimated, IsBackground, IsFoliage, IsLight, IsPartialHue, IsSurface, IsTranslucent
 
-### Community 38 - "AnimationType"
-Cohesion: 0.25
-Nodes (6): AnimationType, Animal, Equipment, Human, Monster, SeaMonster
+### Community 36 - "IDisposable"
+Cohesion: 0.20
+Nodes (3): DataFile, Length, Path
 
 ### Community 39 - "PyramidPlan"
-Cohesion: 0.24
+Cohesion: 0.33
 Nodes (5): PyramidPlan, AveragedSliceCount, CpuSecondsPerAveragedSlice, CpuSecondsPerRenderedSlice, MegabytesPerSlice
 
 ### Community 40 - "RenderOptions.Validate"
 Cohesion: 0.29
 Nodes (3): CommandLine, OptionsException, Errors
+
+### Community 41 - "IRasterizer"
+Cohesion: 0.43
+Nodes (4): RasterizerFactory, IRasterizer, Height, Width
 
 ### Community 43 - "Level 5 Comparison A"
 Cohesion: 0.40
@@ -281,12 +289,16 @@ Nodes (4): Discord link preview of UO map tile 1461, 1694, Pink marker icon on m
 Cohesion: 0.50
 Nodes (4): Ultima Online town isometric screenshot (Blackrocksyndikat), Blackrocksyndikat overlay label (green dot marker), Isometric town with timber-framed houses, stone castle and gardens, Blue moongate-like portal ellipse
 
+### Community 52 - "Rasterizer"
+Cohesion: 0.43
+Nodes (3): Rasterizer, Height, Width
+
 ### Community 53 - "Zoom 9 Screenshot"
 Cohesion: 0.67
 Nodes (4): Zoom level 9 map screenshot (Die Magierschaft), Die Magierschaft POI marker (purple hexagram icon with label), Stone castle/tower building rendered isometrically, Yellow diagonal line (region/boundary overlay)
 
 ### Community 54 - "SwMapRenderer"
-Cohesion: 0.22
+Cohesion: 0.12
 Nodes (3): Constants, SwMapRenderer, SkiaOutput
 
 ### Community 55 - "Stone Tile Sprite A"
@@ -297,41 +309,29 @@ Nodes (3): s71e.png: isometric diamond stone tile sprite, Grey-teal cobblestone 
 Cohesion: 0.67
 Nodes (3): Isometric cobblestone floor tile sprite (s736), Teal-grey cobblestone texture with dark mortar, Isometric diamond projection of rendered tile
 
-### Community 67 - "MapScene"
-Cohesion: 0.22
-Nodes (4): MapScene, Files, Options, MobileObject
-
-### Community 69 - "LandObject"
-Cohesion: 0.23
-Nodes (3): LandTile, LandObject, Tile
-
-### Community 70 - "StaticObject"
-Cohesion: 0.29
-Nodes (3): MapObject, StaticObject, Tile
-
-### Community 71 - "TileRhombus"
-Cohesion: 0.17
-Nodes (10): TileRhombus, AMax, AMin, ApproximateCount, BMax, BMin, MapRenderer, SceneRenderer (+2 more)
+### Community 71 - "IsoProjection"
+Cohesion: 0.05
+Nodes (25): MapScene, Files, Options, LandTile, IsoProjection, OriginX, OriginY, Zoom (+17 more)
 
 ## Knowledge Gaps
-- **330 isolated node(s):** `CanvasHeight`, `CanvasWidth`, `Map`, `MaxZoom`, `NativeZoom` (+325 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 465 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **332 isolated node(s):** `DataPath`, `Map`, `X`, `Y`, `Width` (+327 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 473 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `RenderOptions` connect `RenderOptions Config` to `Vector4`, `MapScene`, `TileRhombus`, `Body Tables`, `RenderOptions.Validate`, `RenderOptions.ResolvePoiSources`, `RenderOptions.cs`, `PyramidGenerator`?**
-  _High betweenness centrality (0.133) - this node is a cross-community bridge._
-- **What connects `CanvasHeight`, `CanvasWidth`, `Map` to the rest of the system?**
-  _330 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `RenderOptions` connect `RenderOptions Config` to `Vector4`, `IsoProjection`, `IRasterizer`, `BodyTables`, `SwMapRenderer`, `RenderOptions.Validate`, `LeafletViewer.Write`, `PyramidGenerator`?**
+  _High betweenness centrality (0.152) - this node is a cross-community bridge._
+- **What connects `DataPath`, `Map`, `X` to the rest of the system?**
+  _332 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `SliceGrid` be split into smaller, more focused modules?**
   _Cohesion score 0.11333333333333333 - nodes in this community are weakly interconnected._
-- **Why does `VulkanRasterizer` connect `Vulkan Wrapper Types` to `Vector4`, `Sprite`, `SwMapRenderer.Assets`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
-- **Should `Vector4` be split into smaller, more focused modules?**
-  _Cohesion score 0.05654761904761905 - nodes in this community are weakly interconnected._
-- **Why does `TileDataFile` connect `TileData File` to `MapScene`, `Static Tile Data`, `Animation Lookup`, `Body Tables`, `Statics and Item Overlay`, `UoFiles Container`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `UoFiles` connect `UoFiles Container` to `MapDimensions`, `IDisposable`, `UoFiles.Dispose`, `IsoProjection`, `ArtFile`, `BodyTables`, `TileData File`, `Multi File`, `AnimationFile`, `Statics and Item Overlay`, `SwMapRenderer.Assets`, `MapFile`, `HuesFile`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **Should `Vulkan Wrapper Types` be split into smaller, more focused modules?**
   _Cohesion score 0.06715063520871144 - nodes in this community are weakly interconnected._
+- **Should `RenderOptions Config` be split into smaller, more focused modules?**
+  _Cohesion score 0.03571428571428571 - nodes in this community are weakly interconnected._
+- **Should `Paperdoll Layers` be split into smaller, more focused modules?**
+  _Cohesion score 0.05957767722473605 - nodes in this community are weakly interconnected._

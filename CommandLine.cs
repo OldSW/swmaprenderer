@@ -73,6 +73,7 @@ public static class CommandLine
         ["--dry-run"] = "Render:DryRun",
         ["--sprite-cache"] = "Render:SpriteCacheMegabytes",
         ["--cached-blocks"] = "Render:CachedBlocks",
+        ["--cache"] = "Render:Cache",
         ["--serve"] = "Render:Serve",
         ["--listen"] = "Render:Listen",
     };
@@ -279,6 +280,8 @@ public static class CommandLine
               --gpu               Rasterize on the GPU instead of on the CPU; falls back to the
                                   CPU with a warning if no device can be used
               --gpu-api <api>     vulkan, opencl or auto (default: Vulkan, then OpenCL)
+              --cache <dir>       Folder for the scratch files a north-up pyramid holds while
+                                  it is built. Default: a .spill folder inside the output
               --overwrite         Re-render slices that already exist
               --dry-run           Report what would be written and stop
 

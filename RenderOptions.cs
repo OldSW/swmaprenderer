@@ -240,6 +240,13 @@ public sealed class RenderOptions
     /// <summary>Slices to render at once. 0 uses every core.</summary>
     public int Threads { get; set; }
 
+    /// <summary>
+    /// Folder for the scratch files a north-up pyramid holds while it is built: the isometric
+    /// slices and averaged children that wait for their siblings. Put it on a fast disk with room
+    /// for a few gigabytes. Left unset, they go in a <c>.spill</c> folder inside the output.
+    /// </summary>
+    public string? Cache { get; set; }
+
     /// <summary>Re-render slices that already exist instead of resuming past them.</summary>
     public bool Overwrite { get; set; }
 
@@ -492,6 +499,9 @@ public sealed class RenderOptions
 
         if (Threads < 0)
             errors.Add($"Threads must not be negative (got {Threads}).");
+
+        if (!string.IsNullOrWhiteSpace(Cache) && File.Exists(Cache))
+            errors.Add($"Cache '{Cache}' is a file. It has to be a folder.");
 
         if (Serve && !(Uri.TryCreate(Listen, UriKind.Absolute, out var listenUri) &&
                        listenUri.Scheme is "http" or "https" && Listen.EndsWith('/')))

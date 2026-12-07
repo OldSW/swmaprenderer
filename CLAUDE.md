@@ -52,8 +52,9 @@ pre-processes argv because the configuration provider cannot handle bare boolean
 (`--flat`) or negations (`--no-statics`). Note the asymmetry: `--data` resolves against the
 current working directory while `appsettings.json` does not.
 
-`Program.cs` then branches once, on `options.IsTiling`: one image via `SceneRenderer`, or a
-pyramid via `PyramidGenerator`.
+`Program.cs` then branches once, on `options.Serve`: with `--serve` it hands each run to `RenderServer`
+(Kestrel, a render at start and one per `POST /render`), otherwise it does one run. A run branches on
+`options.IsTiling`: one image via `SceneRenderer`, or a pyramid via `PyramidGenerator`.
 
 | Layer | Role |
 | --- | --- |

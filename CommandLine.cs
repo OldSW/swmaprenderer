@@ -73,13 +73,15 @@ public static class CommandLine
         ["--dry-run"] = "Render:DryRun",
         ["--sprite-cache"] = "Render:SpriteCacheMegabytes",
         ["--cached-blocks"] = "Render:CachedBlocks",
+        ["--serve"] = "Render:Serve",
+        ["--listen"] = "Render:Listen",
     };
 
     /// <summary>Switches that may be given without a value, meaning "true".</summary>
     private static readonly HashSet<string> BooleanSwitches =
     [
         "--land", "--statics", "--nodraw", "--flat", "--north-up", "--prefer-texmaps", "--verbose", "-v",
-        "--overwrite", "--dry-run", "--gpu",
+        "--overwrite", "--dry-run", "--gpu", "--serve",
     ];
 
     public static bool WantsHelp(string[] args) =>
@@ -279,6 +281,13 @@ public static class CommandLine
               --gpu-api <api>     vulkan, opencl or auto (default: Vulkan, then OpenCL)
               --overwrite         Re-render slices that already exist
               --dry-run           Report what would be written and stop
+
+        Server:
+              --serve             Stay running. Render once at start, then again on every
+                                  POST to /render: 202 if it starts, 409 while one is
+                                  already running. Other methods get 405
+              --listen <url>      Address --serve listens on (default http://localhost:8080/).
+                                  Use http://0.0.0.0:8080/ to take connections from other hosts
 
         Tuning:
               --sprite-cache <mb> Decoded sprite budget per file (default 512)

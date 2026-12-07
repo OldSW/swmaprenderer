@@ -842,18 +842,37 @@ The `Dockerfile` builds the linux binary from source (`linux-x64` or `linux-arm6
 platform being built) and ships it alone on `runtime-deps`. The working directory is `/data`,
 and `--data` and every other path resolve against it, so mount the client folder there:
 
-The container runs as an idle service and the renderer is started inside it with `docker exec`,
-so the client folder is mounted once and a scheduler can drive it:
+The image's entrypoint is the renderer, and the arguments after the image name are its switches.
+To run it as a server, pass `--serve`: it renders once at start, then again on each `POST /render` to
+port 8080. Publish the port and mount the client folder:
 
 ```bash
 docker build -t swmaprenderer .
-docker run -d --name swmaprenderer -v "$PWD:/data" swmaprenderer
+docker run -d --name swmaprenderer -p 8080:8080 -v "$PWD:/data" swmaprenderer --serve
+curl -X POST http://localhost:8080/render
+```
+
+The defaults come from `appsettings.json`, so the first render covers map1 around the default centre
+into `/data/map.png`. To serve a pyramid instead:
+
+```bash
+docker run -d --name swmaprenderer -p 8080:8080 -v "$PWD:/data" swmaprenderer \
+    --serve --data client --map 1 --tiles web/map1
+```
+
+Without `--serve` the container renders once and exits, so `docker run --rm -v "$PWD:/data"
+swmaprenderer --data client ...` is a one-off render.
+
+A render can also be started inside the running container with `docker exec`, which suits a scheduler
+such as ofelia's job-exec. That is a separate process from the server, so it does not go through the
+endpoint, and it writes its own output:
+
+```bash
 docker exec swmaprenderer swmaprenderer --data client --map 1 -x 1440 -y 1688 -o map.png
 ```
 
-`swmaprenderer` is on the `PATH` in the image. The image has no entrypoint, so a one-off run
-without the service names the binary itself: `docker run --rm -v "$PWD:/data" swmaprenderer
-swmaprenderer --data client ...`.
+`swmaprenderer` is on the `PATH` in the image for `docker exec`. The image's entrypoint is the binary
+itself, and it has no default arguments. To open a shell in the image instead, use `--entrypoint sh`.
 
 A tagged release is also published to `ghcr.io/<owner>/<repo>` (tagged `x.y.z`, `x.y` and `latest`) for
 `linux/amd64` and `linux/arm64`, by `.github/workflows/docker.yml`; it can also be run by hand from the
@@ -861,6 +880,32 @@ Actions tab, which tags the image with the branch and commit and leaves `latest`
 
 Add `--user "$(id -u):$(id -g)"` (to `run`, or `exec` for one render) so the output is not owned by root. The image has no GPU
 drivers, so `--gpu` is not available in it.
+
+## Serving renders over HTTP
+
+`--serve` keeps the process running instead of exiting after one render. It renders the configuration
+it was started with once at start, then again for every `POST /render`:
+
+```bash
+swmaprenderer --serve --data ./client --map 1 --tiles ./web/map1 --items items.json
+curl -X POST http://localhost:8080/render
+```
+
+The answer comes back at once: `202` when a render starts, `409` while one is already running.
+Renders do not queue, so a trigger during one is refused rather than repeating it afterwards. The
+render's own progress goes to the server's console, and nothing in the response says when it
+finishes. `GET` gets `405` and anything else `404`, so a browser prefetch or a crawler cannot start a
+render by accident.
+
+Each render opens the client files and the `--items`, `--mobiles` and `--pois` files afresh, so a
+shard export that has been rewritten is picked up by the next trigger without a restart. A pyramid
+run still resumes past slices that exist, as the command line does; pass `--overwrite` to make a
+trigger re-render all of them. A render that fails is reported on the console, and the server keeps
+going.
+
+`--listen <url>` (`Render:Listen`) sets the address, `http://localhost:8080/` by default. That only
+accepts connections from the same machine. The Docker image sets `SWMAP_Render__Listen` to
+`http://0.0.0.0:8080/` and exposes that port, so publish it with `-p 8080:8080` when serving from a container. The server has no authentication, so do not expose it beyond a network you trust.
 
 ## Configuration
 

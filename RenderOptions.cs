@@ -155,6 +155,22 @@ public sealed class RenderOptions
     /// <summary>Log per-stage timings and tile counts.</summary>
     public bool Verbose { get; set; }
 
+    // ---- Server ----
+
+    /// <summary>
+    /// Stay running instead of exiting after one render: a render at start, then another for each
+    /// POST to <c>/render</c>. Each one is a full run of this configuration, so files that the
+    /// configuration names (--items, --mobiles, --pois) are read afresh every time. See
+    /// <see cref="RenderServer"/>.
+    /// </summary>
+    public bool Serve { get; set; }
+
+    /// <summary>
+    /// The URL prefix <see cref="Serve"/> listens on. Must end with a slash. The default only
+    /// accepts connections from this machine; a container needs <c>http://0.0.0.0:8080/</c>.
+    /// </summary>
+    public string Listen { get; set; } = "http://localhost:8080/";
+
     // ---- Tile pyramid ----
 
     /// <summary>
@@ -476,6 +492,10 @@ public sealed class RenderOptions
 
         if (Threads < 0)
             errors.Add($"Threads must not be negative (got {Threads}).");
+
+        if (Serve && !(Uri.TryCreate(Listen, UriKind.Absolute, out var listenUri) &&
+                       listenUri.Scheme is "http" or "https" && Listen.EndsWith('/')))
+            errors.Add($"Listen '{Listen}' is not an http:// or https:// address ending in '/', e.g. http://localhost:8080/.");
 
         if (errors.Count > 0)
             throw new OptionsException(errors);

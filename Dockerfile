@@ -31,22 +31,35 @@ RUN dotnet publish swmaprenderer.csproj \
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 COPY --from=build /out/ /app/
 
-# The container is a long-running service that does nothing, so that renders can be started
-# inside it with `docker exec` (by hand, or by a scheduler such as ofelia's job-exec) and the
-# client folder is mounted once rather than on every run. The binary is put on the PATH for
-# that. Its own directory stays /app, because appsettings.json is read from there.
+# The binary is put on the PATH, so that a render can also be started inside the running container
+# with `docker exec` (by hand, or by a scheduler such as ofelia's job-exec). Its own directory
+# stays /app, because appsettings.json is read from there.
 RUN ln -s /app/swmaprenderer /usr/local/bin/swmaprenderer
+
+# curl lets a scheduler inside the container trigger a render through POST /render, the base image
+# having no HTTP client of its own.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# The port `--serve` listens on, for `POST /render`. The default address only accepts connections
+# from inside the container, so the image sets one that takes them from the host too. Publish it
+# with -p to reach it.
+ENV SWMAP_Render__Listen=http://0.0.0.0:8080/
+EXPOSE 8080
 
 # appsettings.json is read from the binary's directory, but --data and every other path
 # resolve against the working directory. Mount the client folder and an output folder here:
 #
-#   docker run -d --name swmaprenderer -v "$PWD:/data" swmaprenderer
+#   docker run -d --name swmaprenderer -p 8080:8080 -v "$PWD:/data" swmaprenderer
 #   docker exec swmaprenderer swmaprenderer --data client --map 1 -x 1440 -y 1688 -o map.png
 #
-# A one-off run without the service still works: `docker run --rm -v "$PWD:/data" swmaprenderer
-# swmaprenderer --map 1 ...`.
+# A one-off run passes its own switches: `docker run --rm -v "$PWD:/data" swmaprenderer --map 1 ...`.
 WORKDIR /data
 
-# sleep alone as PID 1 ignores SIGTERM, which turns every `docker stop` into a ten second wait
-# and a SIGKILL. Waiting on it in a shell lets the trap run straight away.
-CMD ["sh", "-c", "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait $!; done"]
+# The image's entrypoint is the renderer, with no default arguments. A bare `docker run` therefore
+# renders once with the appsettings.json defaults into /data and exits. Pass `--serve` to listen on
+# port 8080 for `POST /render` instead, for example `docker run ... swmaprenderer --serve`.
+# The renderer is PID 1 here and shuts down on SIGTERM itself, so no wrapper shell is needed. Open a
+# shell in the image with `--entrypoint sh`.
+ENTRYPOINT ["/app/swmaprenderer"]

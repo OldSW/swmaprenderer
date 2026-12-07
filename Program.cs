@@ -16,6 +16,26 @@ try
     var options = LoadOptions(args);
     options.Validate();
 
+    if (options.Serve)
+    {
+        await RenderServer.RunAsync(options.Listen, () => RenderForServer(options));
+        return 0;
+    }
+
+    return RunOnce(options);
+}
+catch (Exception e) when (IsRunFailure(e))
+{
+    return Report(e);
+}
+
+/// <summary>
+/// One full run of <paramref name="options"/>: open the client files, build the scene, and write
+/// the image or the pyramid. Everything is opened afresh, so a serving process that is triggered
+/// again picks up edits to the shard files this configuration names.
+/// </summary>
+static int RunOnce(RenderOptions options)
+{
     using var files = UoFiles.Open(options, Warn);
 
     if (options.Verbose)
@@ -61,23 +81,45 @@ try
         ? RunTiling(scene, options)
         : RunSingleImage(scene, options, files);
 }
-catch (OptionsException e)
+
+/// <summary>
+/// A render triggered through <c>--serve</c>. A failure is reported and the server keeps going,
+/// so a bad file can be fixed and the render triggered again without restarting the process.
+/// </summary>
+static void RenderForServer(RenderOptions options)
 {
-    Console.Error.WriteLine(e.Message);
-    Console.Error.WriteLine();
-    Console.Error.WriteLine("Run with --help to see the available options.");
-    return 2;
+    try
+    {
+        RunOnce(options);
+    }
+    catch (Exception e) when (IsRunFailure(e))
+    {
+        Report(e);
+    }
 }
-catch (FileNotFoundException e)
+
+/// <summary>The errors a run is expected to hit, as opposed to a bug. They print a message, not a stack.</summary>
+static bool IsRunFailure(Exception e) =>
+    e is OptionsException or FileNotFoundException or InvalidDataException or DirectoryNotFoundException
+        or IOException or UnauthorizedAccessException or NotSupportedException;
+
+/// <summary>Prints a failed run and returns the exit code it maps to.</summary>
+static int Report(Exception e)
 {
-    Console.Error.WriteLine($"error: {e.Message}");
-    return 3;
-}
-catch (Exception e) when (e is InvalidDataException or DirectoryNotFoundException or IOException
-                              or UnauthorizedAccessException or NotSupportedException)
-{
-    Console.Error.WriteLine($"error: {e.Message}");
-    return 4;
+    switch (e)
+    {
+        case OptionsException:
+            Console.Error.WriteLine(e.Message);
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("Run with --help to see the available options.");
+            return 2;
+        case FileNotFoundException:
+            Console.Error.WriteLine($"error: {e.Message}");
+            return 3;
+        default:
+            Console.Error.WriteLine($"error: {e.Message}");
+            return 4;
+    }
 }
 
 static int RunSingleImage(MapScene scene, RenderOptions options, UoFiles files)

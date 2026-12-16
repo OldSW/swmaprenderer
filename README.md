@@ -584,6 +584,12 @@ hue index, so both pass through untouched. An item with `multi` set names a mult
 each offset from the item's own position. Without those two files in the data folder, multis
 are skipped with a warning.
 
+Components flagged zero in `multi.mul` are not drawn, because the server supplies them as items
+of their own: a boat's tiller man and planks, a house's doors. The first entry is the exception.
+When it is flagged zero and names real art, the item is drawn with that art at its own
+position, which is how a boat's mast appears. The client does the same (it reads the first entry
+as the item's own graphic), and a house's nodraw marker (id 1) is left out for the same reason.
+
 ### Customizable houses
 
 A house built on a foundation is the one multi `multi.mul` cannot describe. The id it carries

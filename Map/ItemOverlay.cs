@@ -144,6 +144,12 @@ public sealed class ItemOverlay
                 Add(component.Id, position.X + component.X, position.Y + component.Y,
                     position.Z + component.Z, record.Hue);
             }
+
+            // The item itself is drawn with its origin's graphic where the origin is not a
+            // component: a boat's mast. See MultiFile.OriginGraphic.
+            int origin = multis?.OriginGraphic(record.ItemId - MultiFile.IdOffset) ?? 0;
+            if (origin > 0)
+                Add(origin, position.X, position.Y, position.Z, record.Hue);
         }
 
         var stats = new ItemOverlayStats(items, tiles, multiCount, designCount, offMap, malformed + unknownMultis);

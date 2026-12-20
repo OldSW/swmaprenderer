@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SwMapRenderer.Map;
 
 namespace SwMapRenderer.Tiling;
 
@@ -111,6 +112,7 @@ public static class LeafletViewer
             tilePixels = grid.TilePixelsAtLevel(plan.MaxZoom),
             mapWidth = grid.Map.Width,
             mapHeight = grid.Map.Height,
+            region = RegionOf(plan, grid.Map),
             tilesPerSlice = grid.TilesPerSlice,
             start = start is { } s ? new { x = s.X, y = s.Y, zoom = s.Zoom } : null,
             submitUrl = string.IsNullOrWhiteSpace(submitUrl) ? null : submitUrl,
@@ -137,6 +139,22 @@ public static class LeafletViewer
         // of the program, not something to edit in the output.
         File.WriteAllText(Path.Combine(outputDirectory, PreviewScriptName), Embedded(PreviewScriptName));
         return path;
+    }
+
+    /// <summary>
+    /// The tile rectangle the page is limited to, or null for the whole facet. The page keeps its
+    /// view inside the rectangle: outside it nothing was rendered this run, and anything there is
+    /// left over from an earlier run that the page would otherwise show as if it were current.
+    /// Whole-facet runs keep the canvas as the limit, since that also covers sprites hanging over
+    /// the facet's edge.
+    /// </summary>
+    private static object? RegionOf(PyramidPlan plan, MapDimensions map)
+    {
+        var (x0, y0, x1, y1) = plan.Region;
+        if (x0 == 0 && y0 == 0 && x1 == map.Width - 1 && y1 == map.Height - 1)
+            return null;
+
+        return new { x0, y0, x1, y1 };
     }
 
     /// <summary>

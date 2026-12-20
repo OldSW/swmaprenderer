@@ -205,8 +205,47 @@ const SQRT_HALF = Math.SQRT1_2;
 const VIEWS = CFG.views && CFG.views.length ? CFG.views : [CFG];
 let view = VIEWS[0];
 
+// One unit of z lifts what stands there 4 canvas px (TILE_Z_SCALE) up the screen, at the
+// canvas's own scale. Without it a marker on a hill or an upper floor is drawn at the foot
+// of the ground below it, which is where the terrain is but not where the mobile is.
+// Declared up here, not beside canvasAt, because the map is built before that line runs.
+const Z_LIFT = 4 * CFG.halfTile / 22;
+
+// The tile rectangle the render covered, or null for the whole facet. Its corners are the
+// tile coordinates of the render; a tile (tx, ty) is drawn one tile up and to the left of
+// its coordinate (LandObject.UpdateCorners), so tiles x0..x1 span from x0 - 1 to x1.
+const REGION = CFG.region || null;
+
+// Canvas position of a tile coordinate on the given view. canvasAt is this for the current view.
+function canvasOn(v, tileX, tileY, z = 0) {
+  const along = CFG.halfTile * (tileX - tileY);
+  const up = CFG.halfTile * (tileX + tileY) - z * Z_LIFT;
+  if (v.northUp) {
+    // The isometric plane turned a quarter-octant anticlockwise, which is what the slices are cut from.
+    return L.latLng(
+      (up - along) * SQRT_HALF + v.originY,
+      (along + up) * SQRT_HALF + v.originX);
+  }
+  return L.latLng(up + v.originY, along + v.originX);
+}
+
+// The area the page shows: the render's region when one was given, otherwise the whole canvas.
+// A region is a rotated rectangle on an isometric canvas, so its canvas bounds are the box of
+// its four corners, which is the smallest box it fits in.
 function boundsOf(v) {
-  return L.latLngBounds(L.latLng(0, 0), L.latLng(v.canvasHeight, v.canvasWidth));
+  if (!REGION)
+    return L.latLngBounds(L.latLng(0, 0), L.latLng(v.canvasHeight, v.canvasWidth));
+
+  const x0 = REGION.x0 - 1, y0 = REGION.y0 - 1, x1 = REGION.x1, y1 = REGION.y1;
+  return L.latLngBounds([
+    canvasOn(v, x0, y0), canvasOn(v, x1, y0), canvasOn(v, x0, y1), canvasOn(v, x1, y1),
+  ]);
+}
+
+// What the pan limit allows. The whole canvas gets a little slack so the facet's edge is not
+// flush with the view; a region is held to its own edge, since beyond it there is nothing to show.
+function panBoundsOf(v) {
+  return REGION ? boundsOf(v) : boundsOf(v).pad(0.05);
 }
 
 const map = L.map('map', {
@@ -215,7 +254,7 @@ const map = L.map('map', {
   maxZoom: VIEW_MAX,
   zoomControl: true,
   attributionControl: false,
-  maxBounds: boundsOf(view).pad(0.05),
+  maxBounds: panBoundsOf(view),
   zoomSnap: 0,
   zoomAnimation: true,
   fadeAnimation: false,
@@ -311,7 +350,7 @@ function switchView(next) {
   }
 
   view = next;
-  map.setMaxBounds(boundsOf(view).pad(0.05));
+  map.setMaxBounds(panBoundsOf(view));
   showTiles(view);
   map.setView(canvasAt(centre.x, centre.y), zoom, { animate: false });
   compass.update();
@@ -404,21 +443,8 @@ function tileAt(latlng) {
   return { x: (a + b) / 2, y: (b - a) / 2 };
 }
 
-// One unit of z lifts what stands there 4 canvas px (TILE_Z_SCALE) up the screen, at the
-// canvas's own scale. Without it a marker on a hill or an upper floor is drawn at the foot
-// of the ground below it, which is where the terrain is but not where the mobile is.
-const Z_LIFT = 4 * CFG.halfTile / 22;
-
 function canvasAt(tileX, tileY, z = 0) {
-  const along = CFG.halfTile * (tileX - tileY);
-  const up = CFG.halfTile * (tileX + tileY) - z * Z_LIFT;
-  if (view.northUp) {
-    // The isometric plane turned a quarter-octant anticlockwise, which is what the slices are cut from.
-    return L.latLng(
-      (up - along) * SQRT_HALF + view.originY,
-      (along + up) * SQRT_HALF + view.originX);
-  }
-  return L.latLng(up + view.originY, along + view.originX);
+  return canvasOn(view, tileX, tileY, z);
 }
 
 // Map tile per screen pixel at the current zoom, which is what decides whether a label
@@ -1690,7 +1716,7 @@ if (!applyHash()) {
     map.setView(canvasAt(CFG.start.x, CFG.start.y),
       Math.min(VIEW_MAX, CFG.start.zoom ?? CFG.maxZoom - 1));
   } else {
-    map.fitBounds(bounds);
+    map.fitBounds(boundsOf(view));
   }
 }
 window.addEventListener('hashchange', () => { if (!writingHash) applyHash(); });

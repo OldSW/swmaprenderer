@@ -76,7 +76,7 @@ public sealed class SceneRenderer
         var map = _scene.Files.Map;
         foreach (var (x, y) in range.Iterate(map.Width, map.Height))
         {
-            if (!_scene.TryGetLandTile(x, y, out var tile) || tile == null)
+            if (!_scene.InRegion(x, y) || !_scene.TryGetLandTile(x, y, out var tile) || tile == null)
                 continue;
 
             if (!_scene.CanDrawLand(tile))
@@ -102,6 +102,9 @@ public sealed class SceneRenderer
         var map = _scene.Files.Map;
         foreach (var (x, y) in range.Iterate(map.Width, map.Height))
         {
+            if (!_scene.InRegion(x, y))
+                continue;
+
             foreach (var tile in _scene.Files.Statics.Get(x, y))
             {
                 if (!_scene.CanDrawStatic(tile))
@@ -136,6 +139,9 @@ public sealed class SceneRenderer
         var map = _scene.Files.Map;
         foreach (var (x, y) in range.Iterate(map.Width, map.Height))
         {
+            if (!_scene.InRegion(x, y))
+                continue;
+
             foreach (var placement in mobiles.Get(x, y))
             {
                 if (!_scene.CanDrawMobile(placement))

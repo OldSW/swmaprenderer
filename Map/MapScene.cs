@@ -25,10 +25,33 @@ public sealed class MapScene
 
     private const float TranslucentAlpha = 178 / 255.0f;
 
+    // The pyramid's --region rectangles, as tile coordinates. Empty means everything. Only a pyramid uses them.
+    private readonly (int X0, int Y0, int X1, int Y1)[] _clip;
+
     public MapScene(UoFiles files, RenderOptions options)
     {
         Files = files;
         Options = options;
+        _clip = options.IsTiling ? options.ParsedRegions.ToArray() : [];
+    }
+
+    /// <summary>
+    /// Whether a tile lies inside the pyramid's region, which may be several rectangles. A slice is
+    /// cut on a grid of its own, so a slice that straddles a rectangle's edge is rendered whole, and
+    /// at the coarse levels a slice is hundreds of tiles across. Leaving those tiles in put the rest
+    /// of the slice on the map beyond the region, so the tiles themselves are dropped here. Slices
+    /// in the gaps between rectangles come out empty, and so are not written.
+    /// </summary>
+    public bool InRegion(int x, int y)
+    {
+        if (_clip.Length == 0)
+            return true;
+
+        foreach (var c in _clip)
+            if (x >= c.X0 && x <= c.X1 && y >= c.Y0 && y <= c.Y1)
+                return true;
+
+        return false;
     }
 
     public bool TryGetLandTile(int x, int y, out LandTile? tile) => Files.Map.TryGetLandTile(x, y, out tile);

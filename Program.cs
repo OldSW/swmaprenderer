@@ -214,7 +214,8 @@ static int RunTiling(MapScene scene, RenderOptions options)
                       $"({grid.SliceSize}px slices of {grid.TilesPerSlice}x{grid.TilesPerSlice} tiles)");
     if (grid.NorthUp)
         Console.WriteLine("Projection  : north-up (resampled from the isometric view, sprites tilted)");
-    Console.WriteLine($"Region      : tiles {plan.Region.X0},{plan.Region.Y0} .. {plan.Region.X1},{plan.Region.Y1}");
+    Console.WriteLine($"Region      : tiles {plan.Region.X0},{plan.Region.Y0} .. {plan.Region.X1},{plan.Region.Y1}" +
+                      (options.ParsedRegions.Count > 1 ? $" ({options.ParsedRegions.Count} rectangles)" : ""));
     Console.WriteLine($"Levels      : {plan.MinZoom}..{plan.MaxZoom} of 0..{grid.MaxZoom} " +
                       $"(level {plan.MaxZoom} is {grid.TilePixelsAtLevel(plan.MaxZoom):0.##}px per tile)");
     Console.WriteLine($"Slices      : {plan.NativeSliceCount:N0} to render, {plan.TotalSliceCount:N0} in total");
@@ -284,7 +285,8 @@ static int RunTiling(MapScene scene, RenderOptions options)
 
     string page = LeafletViewer.Write(grid, plan, options.Map, directory, options.ResolvedFormat,
         pois, fetched, options.Template, options.ParsedStart, options.BaseUrl, options.SubmitUrl,
-        options.ResolvePreselected(), options.NorthUp ? LeafletViewer.NorthUpFolder : null, isoGrid);
+        options.ResolvePreselected(), options.NorthUp ? LeafletViewer.NorthUpFolder : null, isoGrid,
+        options.ParsedRegions);
 
     Console.WriteLine();
     Console.WriteLine($"Rendered {result.Rendered:N0} slices, downsampled {result.Downsampled:N0}, " +

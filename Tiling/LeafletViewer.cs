@@ -70,7 +70,7 @@ public static class LeafletViewer
         string? templatePath = null, (int X, int Y, double? Zoom)? start = null,
         string? baseUrl = null, string? submitUrl = null,
         IReadOnlyDictionary<string, object>? preselected = null, string? tileFolder = null,
-        SliceGrid? otherGrid = null)
+        SliceGrid? otherGrid = null, IReadOnlyList<(int X0, int Y0, int X1, int Y1)>? regions = null)
     {
         // The folder as it appears in a URL, with its trailing slash; null when tiles sit beside the page.
         string? tileUrlFolder = string.IsNullOrEmpty(tileFolder) ? null : tileFolder + "/";
@@ -112,7 +112,7 @@ public static class LeafletViewer
             tilePixels = grid.TilePixelsAtLevel(plan.MaxZoom),
             mapWidth = grid.Map.Width,
             mapHeight = grid.Map.Height,
-            region = RegionOf(plan, grid.Map),
+            regions = RegionsOf(regions, grid.Map),
             tilesPerSlice = grid.TilesPerSlice,
             start = start is { } s ? new { x = s.X, y = s.Y, zoom = s.Zoom } : null,
             submitUrl = string.IsNullOrWhiteSpace(submitUrl) ? null : submitUrl,
@@ -148,13 +148,15 @@ public static class LeafletViewer
     /// Whole-facet runs keep the canvas as the limit, since that also covers sprites hanging over
     /// the facet's edge.
     /// </summary>
-    private static object? RegionOf(PyramidPlan plan, MapDimensions map)
+    private static object? RegionsOf(IReadOnlyList<(int X0, int Y0, int X1, int Y1)>? regions, MapDimensions map)
     {
-        var (x0, y0, x1, y1) = plan.Region;
-        if (x0 == 0 && y0 == 0 && x1 == map.Width - 1 && y1 == map.Height - 1)
+        if (regions is not { Count: > 0 })
             return null;
 
-        return new { x0, y0, x1, y1 };
+        if (regions is [var only] && only.X0 <= 0 && only.Y0 <= 0 && only.X1 >= map.Width - 1 && only.Y1 >= map.Height - 1)
+            return null;
+
+        return regions.Select(r => new { x0 = r.X0, y0 = r.Y0, x1 = r.X1, y1 = r.Y1 }).ToArray();
     }
 
     /// <summary>

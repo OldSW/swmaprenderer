@@ -403,8 +403,10 @@ public sealed class PyramidGenerator
         // The isometric slices and the averaged children wait in the spill rather than in memory.
         using var spill = OpenSpill();
 
-        var northCascade = new Cascade(plan, progress, _outputDirectory, size, spill);
-        var isoCascade = new Cascade(isoPlan, progress, _isoDirectory!, iso.SliceSize, spill);
+        // Only the slices the rows and the isometric pass render report to their cascades, so the
+        // others must not be waited for.
+        var northCascade = new Cascade(plan, progress, _outputDirectory, size, spill, rows.SelectMany(r => r));
+        var isoCascade = new Cascade(isoPlan, progress, _isoDirectory!, iso.SliceSize, spill, isoNative);
 
         var isoRenderers = new ConcurrentBag<SceneRenderer>();
         var northSamplers = new ConcurrentBag<NorthUpSampler>();
@@ -639,7 +641,17 @@ public sealed class PyramidGenerator
         /// <summary>Where finished children wait for their siblings, or null to keep them in memory.</summary>
         public readonly PixelSpill? Spill;
 
-        public Cascade(PyramidPlan plan, ProgressBar? progress, string directory, int size, PixelSpill? spill = null)
+        /// <summary>
+        /// The cells that will report at each level, when that is not every cell of the box: the
+        /// ancestors of the deepest cells that are rendered. Null when every cell of the box reports.
+        /// </summary>
+        private readonly HashSet<(int X, int Y)>[]? _reporting;
+
+        /// <param name="leaves">The deepest cells that will report, if they are fewer than the box.
+        /// A parent waits for all four of its children, so a child that never reports must be
+        /// counted as done up front; otherwise its parent is never written.</param>
+        public Cascade(PyramidPlan plan, ProgressBar? progress, string directory, int size, PixelSpill? spill = null,
+            IEnumerable<(int X, int Y)>? leaves = null)
         {
             Progress = progress;
             MinZoom = plan.MinZoom;
@@ -660,6 +672,30 @@ public sealed class PyramidGenerator
                 var n = plan.NativeSlices;
                 Active[z] = (n.X0 >> d, n.Y0 >> d, n.X1 >> d, n.Y1 >> d);
             }
+
+            if (leaves == null)
+                return;
+
+            _reporting = new HashSet<(int, int)>[plan.MaxZoom + 1];
+            for (int z = 0; z <= plan.MaxZoom; z++)
+                _reporting[z] = new();
+
+            foreach (var (x, y) in leaves)
+                for (int z = 0; z <= plan.MaxZoom; z++)
+                {
+                    int d = plan.MaxZoom - z;
+                    _reporting[z].Add((x >> d, y >> d));
+                }
+        }
+
+        /// <summary>Whether the cell at this level will report to the cascade, so its parent waits for it.</summary>
+        public bool Reports(int zoom, int x, int y)
+        {
+            if (_reporting != null)
+                return _reporting[zoom].Contains((x, y));
+
+            var (x0, y0, x1, y1) = Active[zoom];
+            return x >= x0 && x <= x1 && y >= y0 && y <= y1;
         }
     }
 
@@ -689,12 +725,11 @@ public sealed class PyramidGenerator
     private static Node NewNode(Cascade c, int zoom, int px, int py)
     {
         var node = new Node();
-        var (x0, y0, x1, y1) = c.Active[zoom + 1];
 
         for (int i = 0; i < 4; i++)
         {
             int cx = px * 2 + (i & 1), cy = py * 2 + (i >> 1);
-            if (cx < x0 || cx > x1 || cy < y0 || cy > y1)
+            if (!c.Reports(zoom + 1, cx, cy))
             {
                 node.Slots[i] = Child.OnDisk;
                 node.Reported++;

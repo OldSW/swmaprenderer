@@ -267,8 +267,49 @@ public sealed class RenderOptions
     /// </summary>
     public int CachedBlocks { get; set; } = 2048;
 
-    /// <summary>Parsed form of <see cref="Region"/>, or null when the whole facet is wanted.</summary>
-    public (int X0, int Y0, int X1, int Y1)? ParsedRegion => ParseRegion(Region);
+    /// <summary>
+    /// Each rectangle of <see cref="Region"/>, or none when the whole facet is wanted. A malformed
+    /// region is reported by <see cref="Validate"/>, so there is nothing here to throw about.
+    /// </summary>
+    public IReadOnlyList<(int X0, int Y0, int X1, int Y1)> ParsedRegions => ParseRegions(Region) ?? [];
+
+    /// <summary>
+    /// The smallest rectangle holding every rectangle of <see cref="Region"/>, or null when the
+    /// whole facet is wanted. The planner schedules the slices of this box, and the renderer then
+    /// drops whatever lies outside every rectangle.
+    /// </summary>
+    public (int X0, int Y0, int X1, int Y1)? ParsedRegion
+    {
+        get
+        {
+            var all = ParsedRegions;
+            if (all.Count == 0)
+                return null;
+
+            return (all.Min(r => r.X0), all.Min(r => r.Y0), all.Max(r => r.X1), all.Max(r => r.Y1));
+        }
+    }
+
+    /// <summary>
+    /// Parses one or more rectangles separated by ';', each as "x1,y1,x2,y2". Null when any part is
+    /// malformed; an absent region is an empty list.
+    /// </summary>
+    public static IReadOnlyList<(int X0, int Y0, int X1, int Y1)>? ParseRegions(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return [];
+
+        var rects = new List<(int X0, int Y0, int X1, int Y1)>();
+        foreach (var part in value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (ParseRegion(part) is not { } rect)
+                return null;
+
+            rects.Add(rect);
+        }
+
+        return rects;
+    }
 
     /// <summary>Returns null for an absent region and throws for a malformed one.</summary>
     public static (int X0, int Y0, int X1, int Y1)? ParseRegion(string? value)
@@ -478,8 +519,8 @@ public sealed class RenderOptions
         if (Start != null && ParseStart(Start) == null)
             errors.Add($"Start '{Start}' is not a tile and an optional zoom level, e.g. 1420,1690 or 1420,1690,4.5.");
 
-        if (Region != null && ParseRegion(Region) == null)
-            errors.Add($"Region '{Region}' is not four comma-separated tile coordinates, e.g. 1350,1600,1500,1750.");
+        if (Region != null && ParseRegions(Region) == null)
+            errors.Add($"Region '{Region}' is not four comma-separated tile coordinates, e.g. 1350,1600,1500,1750, or several of them separated by ';'.");
 
         if (NorthUp && !IsTiling)
             errors.Add("NorthUp (--north-up) only applies to a pyramid, so it needs --tiles.");

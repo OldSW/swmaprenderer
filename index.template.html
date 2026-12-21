@@ -214,17 +214,18 @@ const Z_LIFT = 4 * CFG.halfTile / 22;
 // The tile rectangle the render covered, or null for the whole facet. Its corners are the
 // tile coordinates of the render; a tile (tx, ty) is drawn one tile up and to the left of
 // its coordinate (LandObject.UpdateCorners), so tiles x0..x1 span from x0 - 1 to x1.
-const REGION = CFG.region || null;
+// A region may be several rectangles; null when the whole facet was rendered.
+const REGIONS = CFG.regions && CFG.regions.length ? CFG.regions : null;
 
-// Whether a tile coordinate lies in the region, or anywhere when there is none. A marker outside
-// it is not drawn: nothing was rendered there, and it would sit on the blank canvas.
+// Whether a tile coordinate lies in one of the regions, or anywhere when there are none. A marker
+// outside them is not drawn: nothing was rendered there, and it would sit on the blank canvas.
 function inRegion(x, y) {
-  return !REGION || (x >= REGION.x0 && x <= REGION.x1 && y >= REGION.y0 && y <= REGION.y1);
+  return !REGIONS || REGIONS.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
 }
 
-// Whether a box of tile coordinates, given by its extremes, touches the region at all.
+// Whether a box of tile coordinates, given by its extremes, touches any region at all.
 function touchesRegion(x0, y0, x1, y1) {
-  return !REGION || (x1 >= REGION.x0 && x0 <= REGION.x1 && y1 >= REGION.y0 && y0 <= REGION.y1);
+  return !REGIONS || REGIONS.some(r => x1 >= r.x0 && x0 <= r.x1 && y1 >= r.y0 && y0 <= r.y1);
 }
 
 // Canvas position of a tile coordinate on the given view. canvasAt is this for the current view.
@@ -240,23 +241,25 @@ function canvasOn(v, tileX, tileY, z = 0) {
   return L.latLng(up + v.originY, along + v.originX);
 }
 
-// The area the page shows: the render's region when one was given, otherwise the whole canvas.
+// The area the page shows: the render's regions when there were some, otherwise the whole canvas.
 // A region is a rotated rectangle on an isometric canvas, so its canvas bounds are the box of
-// its four corners, which is the smallest box it fits in.
+// its four corners; with several regions, the box holding all of them.
 function boundsOf(v) {
-  if (!REGION)
+  if (!REGIONS)
     return L.latLngBounds(L.latLng(0, 0), L.latLng(v.canvasHeight, v.canvasWidth));
 
-  const x0 = REGION.x0 - 1, y0 = REGION.y0 - 1, x1 = REGION.x1, y1 = REGION.y1;
-  return L.latLngBounds([
-    canvasOn(v, x0, y0), canvasOn(v, x1, y0), canvasOn(v, x0, y1), canvasOn(v, x1, y1),
-  ]);
+  const corners = [];
+  for (const r of REGIONS) {
+    const x0 = r.x0 - 1, y0 = r.y0 - 1, x1 = r.x1, y1 = r.y1;
+    corners.push(canvasOn(v, x0, y0), canvasOn(v, x1, y0), canvasOn(v, x0, y1), canvasOn(v, x1, y1));
+  }
+  return L.latLngBounds(corners);
 }
 
 // What the pan limit allows. The whole canvas gets a little slack so the facet's edge is not
 // flush with the view; a region is held to its own edge, since beyond it there is nothing to show.
 function panBoundsOf(v) {
-  return REGION ? boundsOf(v) : boundsOf(v).pad(0.05);
+  return REGIONS ? boundsOf(v) : boundsOf(v).pad(0.05);
 }
 
 const map = L.map('map', {

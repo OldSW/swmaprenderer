@@ -127,7 +127,10 @@ The usual shape is a shallow pyramid over the whole facet plus a deep one over t
 care about: `--region x1,y1,x2,y2` restricts which slices are rendered, and drops the tiles
 outside the rectangle from the slices along its edge (a coarse slice is hundreds of tiles across,
 so without that the rest of the slice would show past the edge). The viewer keeps its view inside
-the same rectangle. A later deeper run over the same directory fills in without redoing the first. Runs are resumable -- existing
+the same rectangle. Several rectangles can be given separated by `;`, as in
+`--region "0,0,1500,1500;5000,2500,6157,4095"`: tiles outside all of them are dropped, the viewer
+keeps its view within the box holding them all, and the gap between them is not written. A later
+deeper run over the same directory fills in without redoing the first. Runs are resumable -- existing
 slices are skipped unless `--overwrite` is given, and each slice is written to a temporary file
 and moved into place, so an interrupted run never leaves a half-written tile for the resume to
 mistake for finished work. `--dry-run` reports the plan and stops.
@@ -954,7 +957,7 @@ the `SWMAP_Render__` environment variables.
 | `--tiles <dir>` | Write a browsable tile pyramid here instead of one image |
 | `--north-up` | With `--tiles`: cut the pyramid north-up, tilting sprites with the terrain |
 | `--slice-tiles <n>` | Tiles per slice edge (default 16, giving 704px slices) |
-| `--region <x1,y1,x2,y2>` | Cover only this tile rectangle |
+| `--region <x1,y1,x2,y2>[;...]` | Cover only these tile rectangles, separated by `;` |
 | `--min-zoom`, `--max-zoom` | Pyramid levels to write (`--max-zoom` sets the depth; `--zoom` sets the detail) |
 | `--threads <n>` | Slices rendered at once (default: every core) |
 | `--gpu` | Rasterize on the GPU instead of on the CPU (see "GPU rendering") |

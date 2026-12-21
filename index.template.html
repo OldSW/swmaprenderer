@@ -216,6 +216,17 @@ const Z_LIFT = 4 * CFG.halfTile / 22;
 // its coordinate (LandObject.UpdateCorners), so tiles x0..x1 span from x0 - 1 to x1.
 const REGION = CFG.region || null;
 
+// Whether a tile coordinate lies in the region, or anywhere when there is none. A marker outside
+// it is not drawn: nothing was rendered there, and it would sit on the blank canvas.
+function inRegion(x, y) {
+  return !REGION || (x >= REGION.x0 && x <= REGION.x1 && y >= REGION.y0 && y <= REGION.y1);
+}
+
+// Whether a box of tile coordinates, given by its extremes, touches the region at all.
+function touchesRegion(x0, y0, x1, y1) {
+  return !REGION || (x1 >= REGION.x0 && x0 <= REGION.x1 && y1 >= REGION.y0 && y0 <= REGION.y1);
+}
+
 // Canvas position of a tile coordinate on the given view. canvasAt is this for the current view.
 function canvasOn(v, tileX, tileY, z = 0) {
   const along = CFG.halfTile * (tileX - tileY);
@@ -634,7 +645,7 @@ function readPois(raw, src = {}) {
     if (!name) continue;
 
     const at = place(r.position) || place(r.go) || place(r) || middle(r.coords);
-    if (!at) continue;
+    if (!at || !inRegion(at.x, at.y)) continue;
 
     const category = text(r.category) || text(r.type) || text(src.category);
     const subtype = text(r.subtype) || text(r.subType) || text(r.subcategory) || text(src.subtype);
@@ -664,6 +675,8 @@ function readPois(raw, src = {}) {
       if (!shape || !shape.name) continue;
 
       const xs = shape.pts.map(p => p.x), ys = shape.pts.map(p => p.y);
+      // A shape is kept while any part of it is inside the region, since its outline may still reach in.
+      if (!touchesRegion(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys))) continue;
       const x = Math.round((Math.min(...xs) + Math.max(...xs)) / 2);
       const y = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
       const category = text(e.category) || text(src.category) || 'shape';

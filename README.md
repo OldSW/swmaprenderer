@@ -124,8 +124,10 @@ facet inside it is a diamond, so for a whole-facet run about half are rejected g
 never rendered.
 
 The usual shape is a shallow pyramid over the whole facet plus a deep one over the places you
-care about: `--region x1,y1,x2,y2` restricts which slices are rendered, and a later deeper run
-over the same directory fills in without redoing the first. Runs are resumable -- existing
+care about: `--region x1,y1,x2,y2` restricts which slices are rendered, and drops the tiles
+outside the rectangle from the slices along its edge (a coarse slice is hundreds of tiles across,
+so without that the rest of the slice would show past the edge). The viewer keeps its view inside
+the same rectangle. A later deeper run over the same directory fills in without redoing the first. Runs are resumable -- existing
 slices are skipped unless `--overwrite` is given, and each slice is written to a temporary file
 and moved into place, so an interrupted run never leaves a half-written tile for the resume to
 mistake for finished work. `--dry-run` reports the plan and stops.
